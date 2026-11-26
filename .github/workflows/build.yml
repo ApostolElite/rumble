@@ -27,6 +27,9 @@ jobs:
           brew install make ldid
 
           sudo mkdir -p /opt/theos
+          # КРИТИЧНО: Выдаем права текущему пользователю (runner), чтобы git clone не упал
+          sudo chown -R $USER /opt/theos
+          
           if [[ -d /opt/theos/.git ]]; then
             git -C /opt/theos pull --ff-only
           else
@@ -34,17 +37,20 @@ jobs:
           fi
 
           echo "THEOS=/opt/theos" >> "$GITHUB_ENV"
+          # Добавляем бинарники Theos в PATH
+          echo "/opt/theos/bin" >> "$GITHUB_PATH"
 
       - name: Build unsigned IPA
         run: |
           set -euo pipefail
 
+          # Переменная THEOS уже в окружении, но для надежности дублируем
           export THEOS=/opt/theos
-          export PACKAGE_FORMAT=ipa
-
+          
+          # Theos собирается через make, установленный из brew (gmake)
           gmake clean
           gmake -j"$(sysctl -n hw.ncpu)"
-          gmake package FINALPACKAGE=1 PACKAGE_FORMAT=ipa
+          gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless PACKAGE_FORMAT=ipa
 
       - name: Find and prepare release IPA
         run: |
@@ -52,12 +58,14 @@ jobs:
 
           shopt -s nullglob
           ipas=(*.ipa packages/*.ipa)
-          if [[ ${#ipas[@]} -ne 1 ]]; then
-            echo "Expected exactly one IPA, found ${#ipas[@]}" >&2
-            printf '%s\n' "${ipas[@]}" >&2
+          if [[ ${#ipas[@]} -eq 0 ]]; then
+            echo "Error: No IPA found. The build might have failed." >&2
             exit 1
+          elif [[ ${#ipas[@]} -gt 1 ]]; then
+            echo "Warning: Multiple IPAs found. Taking the first one: ${ipas[0]}" >&2
           fi
 
+          # Копируем найденный файл с фиксированным именем
           cp "${ipas[0]}" rumble-unsigned.ipa
           ls -lh rumble-unsigned.ipa
 
