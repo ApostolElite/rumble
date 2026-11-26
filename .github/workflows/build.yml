@@ -1,7 +1,13 @@
-name: Build Unsigned IPA
+name: Release Unsigned IPA
 
 on:
-  workflow_dispatch: # Позволяет запускать сборку вручную
+  push:
+    tags:
+      - 'v*' # Автоматический запуск при пуше тега (например, v1.0.0)
+  workflow_dispatch: # Оставляем возможность запустить вручную
+
+permissions:
+  contents: write # КРИТИЧНО: Разрешает экшену публиковать релизы
 
 jobs:
   build:
@@ -29,8 +35,9 @@ jobs:
           mv ${{ github.workspace }}/build/*.app Payload/
           zip -r rumble-unsigned.ipa Payload
 
-      - name: Upload Artifact
-        uses: actions/upload-artifact@v4
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: rumble-unsigned-ipa
-          path: rumble-unsigned.ipa
+          files: rumble-unsigned.ipa
+          generate_release_notes: true # Автоматически сгенерирует список изменений
+
