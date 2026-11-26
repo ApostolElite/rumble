@@ -1,5 +1,5 @@
 TARGET := iphone:clang:latest:9.0
-ARCHS = arm64e arm64 armv7
+ARCHS = arm64 arm64e
 INSTALL_TARGET_PROCESSES = Rumble
 ADDITIONAL_OBJCFLAGS = -Wunguarded-availability
 
@@ -73,7 +73,8 @@ hev-socks5-tunnel_CFLAGS := \
 	-I$(SRCDIR)/../third-part/lwip/src/include \
 	-I$(SRCDIR)/../third-part/lwip/src/ports/include \
 	-I$(SRCDIR)/../third-part/hev-task-system/include \
-	$(CONFIG_CFLAGS) $(VERSION_CFLAGS)
+	$(CONFIG_CFLAGS) $(VERSION_CFLAGS) \
+	-Wno-error=uninitialized-const-pointer
 hev-socks5-tunnel_LDFLAGS := \
 	-L$(THEOS_OBJ_DIR) \
 	$(THEOS_OBJ_DIR)/yaml.a \
@@ -113,7 +114,7 @@ RumbleExt_CFLAGS = -fobjc-arc -Ihev-socks5-tunnel/include
 RumbleExt_LDFLAGS = \
 		    -L$(THEOS_OBJ_DIR) \
 		    $(THEOS_OBJ_DIR)/hev-socks5-tunnel.a \
-		    $(THEOS_OBJ_DIR)/byedpi.a\
+		    $(THEOS_OBJ_DIR)/byedpi.a \
 		    $(THEOS_OBJ_DIR)/yaml.a \
 		    $(THEOS_OBJ_DIR)/lwip.a \
 		    $(THEOS_OBJ_DIR)/hev-task-system.a
@@ -123,4 +124,3 @@ $(eval $(call abi_fix,RumbleExt))
 RumbleExt_INSTALL_PATH = /Applications/Rumble.app/PlugIns
 
 include $(THEOS_MAKE_PATH)/appex.mk
-
