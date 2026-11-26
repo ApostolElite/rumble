@@ -3,11 +3,11 @@ name: Release Unsigned IPA
 on:
   push:
     tags:
-      - 'v*' # Автоматический запуск при пуше тега (например, v1.0.0)
-  workflow_dispatch: # Оставляем возможность запустить вручную
+      - 'v*'
+  workflow_dispatch:
 
 permissions:
-  contents: write # КРИТИЧНО: Разрешает экшену публиковать релизы
+  contents: write
 
 jobs:
   build:
@@ -16,28 +16,54 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
 
-      - name: Build unsigned .app
+      - name: Install Theos dependencies
         run: |
-          xcodebuild clean build \
-            -project rumble.xcodeproj \
-            -scheme rumble \
-            -configuration Release \
-            -sdk iphoneos \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO \
-            CONFIGURATION_BUILD_DIR=${{ github.workspace }}/build
+          set -euo pipefail
 
-      - name: Create IPA
+          brew install make ldid
+
+          sudo mkdir -p /opt/theos
+          if [[ -d /opt/theos/.git ]]; then
+            git -C /opt/theos pull --ff-only
+          else
+            git clone --recursive https://github.com/theos/theos.git /opt/theos
+          fi
+
+          echo "THEOS=/opt/theos" >> "$GITHUB_ENV"
+
+      - name: Build unsigned IPA
         run: |
-          mkdir -p Payload
-          mv ${{ github.workspace }}/build/*.app Payload/
-          zip -r rumble-unsigned.ipa Payload
+          set -euo pipefail
+
+          export THEOS=/opt/theos
+          export PACKAGE_FORMAT=ipa
+
+          gmake clean
+          gmake -j"$(sysctl -n hw.ncpu)"
+          gmake package FINALPACKAGE=1 PACKAGE_FORMAT=ipa
+
+      - name: Find and prepare release IPA
+        run: |
+          set -euo pipefail
+
+          shopt -s nullglob
+          ipas=(*.ipa packages/*.ipa)
+          if [[ ${#ipas[@]} -ne 1 ]]; then
+            echo "Expected exactly one IPA, found ${#ipas[@]}" >&2
+            printf '%s\n' "${ipas[@]}" >&2
+            exit 1
+          fi
+
+          cp "${ipas[0]}" rumble-unsigned.ipa
+          ls -lh rumble-unsigned.ipa
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: rumble-unsigned.ipa
-          generate_release_notes: true # Автоматически сгенерирует список изменений
-
+          generate_release_notes: true
+          fail_on_unmatched_files: true
