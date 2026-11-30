@@ -73,8 +73,7 @@ hev-socks5-tunnel_CFLAGS := \
 	-I$(SRCDIR)/../third-part/lwip/src/include \
 	-I$(SRCDIR)/../third-part/lwip/src/ports/include \
 	-I$(SRCDIR)/../third-part/hev-task-system/include \
-	$(CONFIG_CFLAGS) $(VERSION_CFLAGS) \
-	-Wno-error=uninitialized-const-pointer
+	$(CONFIG_CFLAGS) $(VERSION_CFLAGS)
 hev-socks5-tunnel_LDFLAGS := \
 	-L$(THEOS_OBJ_DIR) \
 	$(THEOS_OBJ_DIR)/yaml.a \
