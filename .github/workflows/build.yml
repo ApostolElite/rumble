@@ -5,41 +5,48 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
-    inputs:
-      tag:
-        description: 'Тег релиза (например, v1.0.0). Если пусто — v0.0.<run_number>'
-        required: false
-        default: ''
-      prerelease:
-        description: 'Пометить как Pre-release'
-        required: false
-        type: boolean
-        default: false
+
+env:
+  ACTIONS_STEP_DEBUG: true
 
 permissions:
   contents: write
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel
 
     steps:
+      - name: Log runner environment
+        run: |
+          set -euxo pipefail
+          date -u
+          uname -a
+          sw_vers
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
         with:
           submodules: recursive
           fetch-depth: 0
 
+      - name: Log submodule status
+        run: |
+          set -euxo pipefail
+          git submodule status --recursive
+
       - name: Install Theos dependencies
         run: |
-          set -euo pipefail
+          set -euxo pipefail
+          date -u
 
           brew install make ldid
 
-          # Создаем директорию и выдаем права текущему пользователю для избежания Permission denied
           sudo mkdir -p /opt/theos
-          sudo chown -R $USER /opt/theos
-          
+          sudo chown -R "$USER" /opt/theos
+
           if [[ -d /opt/theos/.git ]]; then
             git -C /opt/theos pull --ff-only
           else
@@ -48,26 +55,29 @@ jobs:
 
           echo "THEOS=/opt/theos" >> "$GITHUB_ENV"
           echo "/opt/theos/bin" >> "$GITHUB_PATH"
+          date -u
 
       - name: Build unsigned IPA
         run: |
-          set -euo pipefail
+          set -euxo pipefail
+          date -u
 
           export THEOS=/opt/theos
           export PACKAGE_FORMAT=ipa
 
-          # Исключаем armv7 из сборки, так как современные Xcode SDK его не поддерживают
           gmake clean
           gmake -j"$(sysctl -n hw.ncpu)" ARCHS="arm64 arm64e"
           gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless PACKAGE_FORMAT=ipa ARCHS="arm64 arm64e"
+          date -u
 
       - name: Find and prepare release IPA
         run: |
-          set -euo pipefail
+          set -euxo pipefail
 
           shopt -s nullglob
           ipas=(*.ipa packages/*.ipa)
-          
+          ls -la packages/ || true
+
           if [[ ${#ipas[@]} -eq 0 ]]; then
             echo "Error: No IPA found. The build might have failed." >&2
             exit 1
@@ -79,34 +89,18 @@ jobs:
           ls -lh rumble-unsigned.ipa
 
       - name: Upload unsigned IPA artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: rumble-unsigned-ipa
           path: rumble-unsigned.ipa
           if-no-files-found: error
           retention-days: 14
 
-      - name: Determine release tag
-        id: meta
-        run: |
-          set -euo pipefail
-          if [[ "${GITHUB_REF:-}" == refs/tags/* ]]; then
-            TAG="${GITHUB_REF_NAME}"
-          elif [[ -n "${INPUT_TAG:-}" ]]; then
-            TAG="${INPUT_TAG}"
-          else
-            TAG="v0.0.${GITHUB_RUN_NUMBER}"
-          fi
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-        env:
-          INPUT_TAG: ${{ inputs.tag }}
-
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.meta.outputs.tag }}
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v0.0.{0}', github.run_number) }}
           target_commitish: ${{ github.sha }}
           files: rumble-unsigned.ipa
           generate_release_notes: true
           fail_on_unmatched_files: true
-          prerelease: ${{ inputs.prerelease == true }}
