@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15
 
     steps:
       - name: Checkout repository
@@ -56,7 +56,7 @@ jobs:
           export THEOS=/opt/theos
           export PACKAGE_FORMAT=ipa
 
-          # Исключаем armv7 из сборки, так как macos-latest его больше не поддерживает
+          # Исключаем armv7 из сборки, так как современные Xcode SDK его не поддерживают
           gmake clean
           gmake -j"$(sysctl -n hw.ncpu)" ARCHS="arm64 arm64e"
           gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless PACKAGE_FORMAT=ipa ARCHS="arm64 arm64e"
