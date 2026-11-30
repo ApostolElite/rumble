@@ -96,6 +96,8 @@ byedpi_LINKAGE_TYPE := static
 byedpi_CFLAGS := \
 		 -Dmain=ciadpi_main \
 		 -Ibyedpi \
+		 -Wno-unused \
+		 -Wno-unused-but-set-variable \
 		 -Wno-unused-variable \
 		 -Wno-unused-function \
 		 -Wno-deprecated-declarations \
