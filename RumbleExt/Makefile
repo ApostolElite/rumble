@@ -21,7 +21,7 @@ include hev-socks5-tunnel/third-part/yaml/build.mk
 -include hev-socks5-tunnel/third-part/yaml/configs.mk
 yaml_FILES := $(SRCFILES)
 yaml_LINKAGE_TYPE := static
-yaml_CFLAGS := -I$(SRCDIR) $(CONFIG_CFLAGS) -L$(THEOS_OBJ_DIR)
+yaml_CFLAGS := -I$(SRCDIR) -I$(SRCDIR)/../include $(CONFIG_CFLAGS) -L$(THEOS_OBJ_DIR)
 yaml_LDFLAGS := -L$(THEOS_OBJ_DIR)
 yaml_USE_MODULES := 0
 $(eval $(call abi_fix,yaml))
