@@ -110,7 +110,7 @@ APPEX_NAME = RumbleExt
 
 RumbleExt_FILES = PacketTunnelProvider.m
 RumbleExt_FRAMEWORKS = NetworkExtension
-RumbleExt_CFLAGS = -fobjc-arc -Ihev-socks5-tunnel/include
+RumbleExt_CFLAGS = -fobjc-arc -Ihev-socks5-tunnel/src
 RumbleExt_LDFLAGS = \
 		    -L$(THEOS_OBJ_DIR) \
 		    $(THEOS_OBJ_DIR)/hev-socks5-tunnel.a \

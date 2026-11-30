@@ -2,7 +2,7 @@
 #include <sys/socket.h>
 #include <sys/ioctl.h>
 #include <stdlib.h>
-#import <hev-socks5-tunnel.h>
+#import <hev-main.h>
 #import "PacketTunnelProvider.h"
 extern int ciadpi_main(int argc, char **argv);
 
